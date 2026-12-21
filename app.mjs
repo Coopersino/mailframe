@@ -1,108 +1,144 @@
 import { validateManifest } from './lib/manifest.mjs';
+import { ENVIRONMENTS } from './lib/environments.mjs';
 
 const $ = (id) => document.getElementById(id);
-let imageUrl = null;
-let objectUrl = null;
-let localPreview = false;
-let hasCapture = false;
+const formatTime = (value) => new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(value));
+const cards = ENVIRONMENTS.map(createCard);
 let refreshing = false;
-let viewRevision = 0;
 
-function notice(message, error = false) { $('notice').textContent = message; $('notice').classList.toggle('error', error); }
-function formatTime(value) { return new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(value)); }
+function createCard(environment) {
+  const node = $('environment-template').content.firstElementChild.cloneNode(true);
+  node.dataset.environment = environment.id;
+  const field = (role) => node.querySelector('[data-role="' + role + '"]');
+  const state = { environment, node, field, revision: 0, imageUrl: null, objectUrl: null, local: false, ready: false, failed: false };
+  field('heading').textContent = environment.device;
+  field('platform').textContent = 'Gmail · ' + environment.os;
+  field('empty-hint').textContent = 'Откройте тестовое письмо в Gmail на ' + environment.device + '. Здесь появится полученный с него снимок.';
+  field('device').textContent = environment.device + ' · данные владельца';
+  field('os').textContent = environment.os + ' · версия не измерена';
+  field('one-ui-row').hidden = environment.os !== 'Android';
+  const fileId = environment.id + '-file';
+  field('local-file').id = fileId;
+  field('file-label').htmlFor = fileId;
+  field('local-file').addEventListener('change', (event) => openLocal(state, event));
+  const zoom = () => {
+    if (!state.imageUrl) return;
+    $('full-image').src = state.imageUrl;
+    $('full-image').alt = field('image').alt;
+    $('lightbox-title').textContent = environment.device + ' · исходный размер';
+    $('lightbox').showModal();
+  };
+  field('zoom').addEventListener('click', zoom);
+  field('image-button').addEventListener('click', zoom);
+  $('environments').append(node);
+  return state;
+}
 
-async function showImage(url, revision, expected) {
-  const image = new Image();
-  image.src = url;
+function notice(state, message, error = false) {
+  state.field('notice').textContent = message;
+  state.field('notice').classList.toggle('error', error);
+}
+
+async function showImage(state, url, revision, expected) {
+  const image = new Image(); image.src = url;
   await image.decode();
   if (expected && (image.naturalWidth !== expected.width || image.naturalHeight !== expected.height)) throw new Error('Размер снимка не соответствует описанию.');
-  if (revision !== viewRevision) return null;
-  $('capture-image').src = url;
-  $('empty').hidden = true;
-  $('image-button').hidden = false;
-  $('zoom').disabled = false;
-  $('download').hidden = false;
-  $('download').href = url;
-  $('download').download = 'mailframe-samsung-gmail.png';
-  $('image-size').textContent = image.naturalWidth + ' × ' + image.naturalHeight + ' px';
-  imageUrl = url;
-  hasCapture = true;
+  if (revision !== state.revision) return null;
+  const field = state.field;
+  field('image').src = url;
+  field('empty').hidden = true;
+  field('image-button').hidden = false;
+  field('zoom').disabled = false;
+  field('download').hidden = false;
+  field('download').href = url;
+  field('download').download = 'mailframe-' + state.environment.id + '.png';
+  field('image-size').textContent = image.naturalWidth + ' × ' + image.naturalHeight + ' px';
+  state.imageUrl = url;
   return image;
 }
 
-async function refresh() {
-  if (refreshing) return;
-  refreshing = true;
-  const revision = ++viewRevision;
-  $('refresh').disabled = true;
+async function refreshCard(state) {
+  const revision = ++state.revision;
   try {
-    const url = new URL('./data/latest.json', document.baseURI);
+    const url = new URL('./' + state.environment.manifest, document.baseURI);
     url.searchParams.set('t', String(Date.now()));
     const response = await fetch(url, { cache: 'no-store' });
     if (!response.ok) throw new Error('Не удалось загрузить результат.');
     const manifest = validateManifest(await response.json());
+    if (revision !== state.revision) return;
     if (manifest.status === 'empty') {
-      notice(localPreview ? 'Локальный просмотр. На сайте ещё нет опубликованного снимка.' : 'Опубликованных снимков пока нет.');
+      notice(state, state.local ? 'Локальный просмотр. Опубликованного снимка пока нет.' : state.ready ? 'В новой публикации нет снимка. Сохранён предыдущий просмотр.' : 'Опубликованного снимка пока нет.');
+      state.failed = false;
       return;
     }
     const capture = manifest.capture;
-    const urlImage = new URL('./' + capture.image.path, document.baseURI).href;
-    const image = await showImage(urlImage, revision, capture.image);
+    if (capture.device.os !== state.environment.os) throw new Error('Результат относится к другой платформе.');
+    const image = await showImage(state, new URL('./' + capture.image.path, document.baseURI).href, revision, capture.image);
     if (!image) return;
-    if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
-    localPreview = false;
-    $('device').textContent = capture.device.displayName + ' · ' + capture.device.model;
-    $('os').textContent = capture.device.os + ' ' + capture.device.osVersion;
-    $('one-ui').textContent = capture.device.oneUiVersion ? 'One UI ' + capture.device.oneUiVersion : 'Не удалось определить';
-    $('client-version').textContent = 'Версия ' + capture.client.version;
-    $('resolution').textContent = capture.image.width + ' × ' + capture.image.height + ' px';
-    $('captured-at').textContent = formatTime(capture.capturedAt);
-    $('result-status').textContent = capture.extent === 'full-message' ? 'Всё письмо' : 'Видимая область';
-    $('result-status').classList.add('ready');
-    $('provenance').textContent = capture.extent === 'full-message' ? 'Длинный снимок получен штатным захватом прокрутки Samsung. Начало и конец прокрутки проверены; исходник сохранён локально.' : 'Снимок получен через ADB. Параметры считаны с телефона; письмо открыто вручную.';
-    $('capture-note').textContent = capture.extent === 'full-message' ? 'Показано длинное изображение письма с прокруткой. Нажмите «Увеличить» для исходного размера.' : 'Снят только текущий экран. Для всего письма нужен захват с прокруткой.';
-    notice('Последний опубликованный снимок · ' + formatTime(capture.capturedAt));
+    if (state.objectUrl) { URL.revokeObjectURL(state.objectUrl); state.objectUrl = null; }
+    state.local = false; state.ready = true; state.failed = false;
+    const field = state.field, full = capture.extent === 'full-message', ios = capture.device.os === 'iOS';
+    field('platform').textContent = 'Gmail · ' + capture.device.os + ' ' + capture.device.osVersion + (capture.device.oneUiVersion ? ' · One UI ' + capture.device.oneUiVersion : '');
+    field('image').alt = 'Скриншот Gmail · ' + capture.device.displayName + ' · ' + capture.device.os + ' ' + capture.device.osVersion;
+    field('device').textContent = capture.device.displayName + ' · ' + capture.device.model;
+    field('os').textContent = capture.device.os + ' ' + capture.device.osVersion;
+    field('one-ui').textContent = capture.device.oneUiVersion ? 'One UI ' + capture.device.oneUiVersion : 'Не измерена';
+    field('client-version').textContent = 'Gmail · версия ' + capture.client.version;
+    field('resolution').textContent = capture.image.width + ' × ' + capture.image.height + ' px';
+    field('captured-at').textContent = formatTime(capture.capturedAt);
+    field('status').textContent = full ? 'Всё письмо' : 'Видимая область';
+    field('status').classList.add('ready');
+    field('provenance').textContent = ios ? 'PNG получен с iPhone. Параметры устройства и версия установленного Gmail считаны с телефона. Открытие письма в Gmail подтверждено владельцем, автоматически активное приложение не проверялось.' : full ? 'Длинный снимок получен штатным захватом Samsung. Начало и конец прокрутки проверены; исходник сохранён локально.' : 'PNG получен через ADB. Параметры считаны с телефона; Gmail проверен на переднем плане.';
+    field('capture-note').textContent = full ? 'Показано всё письмо с прокруткой. Нажмите «Увеличить» для исходного размера.' : 'Показан один экран. Полное письмо с прокруткой этим результатом не подтверждается.';
+    notice(state, 'Снимок · ' + formatTime(capture.capturedAt));
   } catch (error) {
-    notice('Не удалось обновить результат.' + (hasCapture ? ' Сохранён предыдущий просмотр.' : ' Попробуйте ещё раз.'), true);
-    console.error(error.message);
+    if (revision !== state.revision) return;
+    state.failed = true;
+    notice(state, 'Не удалось обновить результат.' + (state.imageUrl ? ' Сохранён предыдущий просмотр.' : ' Попробуйте ещё раз.'), true);
+    console.error(state.environment.id + ': ' + error.message);
+  }
+}
+
+async function refresh(automatic = false) {
+  if (refreshing) return;
+  refreshing = true; $('refresh').disabled = true;
+  try {
+    await Promise.all(cards.filter((state) => !automatic || !state.local).map(refreshCard));
+    const count = cards.filter((state) => state.ready && !state.local).length;
+    $('notice').textContent = cards.some((state) => state.failed) ? 'Часть результатов не удалось обновить. Подробности — в карточках телефонов.' : 'Получено результатов: ' + count + ' из ' + cards.length + '. Телефоны обновляются независимо.';
   } finally { refreshing = false; $('refresh').disabled = false; }
 }
 
-function openZoom() { if (!imageUrl) return; $('full-image').src = imageUrl; $('lightbox').showModal(); }
-$('refresh').addEventListener('click', refresh);
-$('zoom').addEventListener('click', openZoom);
-$('image-button').addEventListener('click', openZoom);
-$('close-dialog').addEventListener('click', () => $('lightbox').close());
-$('lightbox').addEventListener('click', (event) => { if (event.target === $('lightbox')) $('lightbox').close(); });
-$('local-file').addEventListener('change', async (event) => {
+async function openLocal(state, event) {
   const file = event.target.files[0];
   if (!file) return;
+  const revision = ++state.revision;
   let candidate;
-  const revision = ++viewRevision;
   try {
     if (file.size > 20 * 1024 * 1024) throw new Error('Выберите PNG размером до 20 МБ.');
     const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
     if ([137,80,78,71,13,10,26,10].some((byte, index) => header[index] !== byte)) throw new Error('Этот файл не является PNG.');
     candidate = URL.createObjectURL(file);
-    const image = await showImage(candidate, revision);
+    const image = await showImage(state, candidate, revision);
     if (!image) { URL.revokeObjectURL(candidate); return; }
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = candidate;
-    localPreview = true;
-    $('result-status').textContent = 'Локальный PNG';
-    $('result-status').classList.remove('ready');
-    $('device').textContent = 'Не подтверждено для выбранного файла';
-    $('os').textContent = 'Не определено';
-    $('one-ui').textContent = 'Не определено';
-    $('client-version').textContent = 'Приложение выбранного файла не проверено';
-    $('resolution').textContent = image.naturalWidth + ' × ' + image.naturalHeight + ' px';
-    $('captured-at').textContent = 'Время захвата неизвестно';
-    $('provenance').textContent = 'Выбранный PNG открыт только в этом браузере. Источник изображения и параметры устройства не проверены.';
-    $('capture-note').textContent = 'Для локально выбранного файла полнота письма не проверялась.';
-    notice('Локальный просмотр · ' + file.name + '. Файл не загружен на сервер.');
-  } catch (error) { if (candidate && candidate !== objectUrl) URL.revokeObjectURL(candidate); notice(error.message, true); }
-  event.target.value = '';
-});
+    if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+    state.objectUrl = candidate; state.local = true;
+    const field = state.field;
+    field('platform').textContent = 'Локальный PNG · устройство не проверено';
+    field('image').alt = 'Локальный PNG; источник и устройство не проверены';
+    field('status').textContent = 'Локальный PNG'; field('status').classList.remove('ready');
+    field('device').textContent = 'Источник файла не проверен'; field('os').textContent = 'Не определено'; field('one-ui').textContent = 'Не определено';
+    field('client-version').textContent = 'Приложение выбранного файла не проверено';
+    field('resolution').textContent = image.naturalWidth + ' × ' + image.naturalHeight + ' px';
+    field('captured-at').textContent = 'Время захвата неизвестно';
+    field('provenance').textContent = 'PNG открыт только в этом браузере. Параметры телефона и открытое приложение для выбранного файла не проверены.';
+    field('capture-note').textContent = 'Полнота письма для выбранного файла не проверялась.';
+    notice(state, 'Локальный просмотр · ' + file.name + '. На сервер не загружен.');
+  } catch (error) {
+    if (candidate && candidate !== state.objectUrl) URL.revokeObjectURL(candidate);
+    if (revision === state.revision) notice(state, error.message, true);
+  } finally { event.target.value = ''; }
+}
 
 async function loadConfig() {
   try {
@@ -110,11 +146,11 @@ async function loadConfig() {
     if (!response.ok) return;
     const config = await response.json();
     if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(config.repository)) return;
-    const repo = 'https://github.com/' + config.repository;
-    $('repository').href = repo; $('repository').hidden = false;
-    $('capture-action').href = repo + '/actions/workflows/capture.yml'; $('capture-action').hidden = false;
-  } catch { /* A local preview also works without GitHub configuration. */ }
+    $('repository').href = 'https://github.com/' + config.repository; $('repository').hidden = false;
+  } catch { /* Local viewer remains usable without repository configuration. */ }
 }
-
+$('refresh').addEventListener('click', () => refresh());
+$('close-dialog').addEventListener('click', () => $('lightbox').close());
+$('lightbox').addEventListener('click', (event) => { if (event.target === $('lightbox')) $('lightbox').close(); });
 await Promise.all([refresh(), loadConfig()]);
-setInterval(() => { if (!document.hidden && !localPreview && !$('lightbox').open) refresh(); }, 30000);
+setInterval(() => { if (!document.hidden && !$('lightbox').open) refresh(true); }, 30000);
