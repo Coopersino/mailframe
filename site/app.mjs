@@ -57,9 +57,10 @@ async function refresh() {
     $('client-version').textContent = 'Версия ' + capture.client.version;
     $('resolution').textContent = capture.image.width + ' × ' + capture.image.height + ' px';
     $('captured-at').textContent = formatTime(capture.capturedAt);
-    $('result-status').textContent = 'С телефона';
+    $('result-status').textContent = capture.extent === 'full-message' ? 'Всё письмо' : 'Видимая область';
     $('result-status').classList.add('ready');
-    $('provenance').textContent = 'Снимок получен через ADB. Параметры считаны с телефона; письмо открыто вручную.';
+    $('provenance').textContent = capture.extent === 'full-message' ? 'Длинный снимок получен штатным захватом прокрутки Samsung. Начало и конец прокрутки проверены; исходник сохранён локально.' : 'Снимок получен через ADB. Параметры считаны с телефона; письмо открыто вручную.';
+    $('capture-note').textContent = capture.extent === 'full-message' ? 'Показано длинное изображение письма с прокруткой. Нажмите «Увеличить» для исходного размера.' : 'Снят только текущий экран. Для всего письма нужен захват с прокруткой.';
     notice('Последний опубликованный снимок · ' + formatTime(capture.capturedAt));
   } catch (error) {
     notice('Не удалось обновить результат.' + (hasCapture ? ' Сохранён предыдущий просмотр.' : ' Попробуйте ещё раз.'), true);
@@ -97,6 +98,7 @@ $('local-file').addEventListener('change', async (event) => {
     $('resolution').textContent = image.naturalWidth + ' × ' + image.naturalHeight + ' px';
     $('captured-at').textContent = 'Время захвата неизвестно';
     $('provenance').textContent = 'Выбранный PNG открыт только в этом браузере. Источник изображения и параметры устройства не проверены.';
+    $('capture-note').textContent = 'Для локально выбранного файла полнота письма не проверялась.';
     notice('Локальный просмотр · ' + file.name + '. Файл не загружен на сервер.');
   } catch (error) { if (candidate && candidate !== objectUrl) URL.revokeObjectURL(candidate); notice(error.message, true); }
   event.target.value = '';

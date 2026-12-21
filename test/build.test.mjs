@@ -22,12 +22,16 @@ test('a plain build contains a working project-relative viewer without a fake ca
 test('capture packaging includes image bytes and strips private extra metadata', async (t) => {
   const temp = await mkdtemp(join(tmpdir(), 'mailframe-package-')); t.after(() => rm(temp, { recursive: true, force: true }));
   const input = manifest(); input.capture.device.serial = 'PRIVATE_SERIAL'; input.privateValue = 'PRIVATE_VALUE';
+  input.capture.extent = 'full-message';
+  input.capture.scrollCapture = { engine: 'samsung-smart-capture', steps: 2, startVerified: true, endVerified: true, originalFormat: 'JPEG', privateValue: 'PRIVATE_SCROLL_VALUE' };
   await mkdir(join(temp, 'captures')); await writeFile(join(temp, input.capture.image.path), png);
   await writeFile(join(temp, 'latest.json'), JSON.stringify(input));
   const outputDir = join(temp, 'dist');
   await buildSite({ root, outputDir, capturePath: join(temp, 'latest.json'), repository: 'Coopersino/mailframe' });
   const json = await readFile(join(outputDir, 'data/latest.json'), 'utf8');
   assert.equal(json.includes('PRIVATE'), false);
+  assert.equal(JSON.parse(json).capture.extent, 'full-message');
+  assert.equal(JSON.parse(json).capture.scrollCapture.endVerified, true);
   assert.deepEqual(await readFile(join(outputDir, input.capture.image.path)), png);
   assert.equal(JSON.parse(await readFile(join(outputDir, 'config.json'), 'utf8')).repository, 'Coopersino/mailframe');
 });

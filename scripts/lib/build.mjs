@@ -18,6 +18,8 @@ export async function buildSite({ root, outputDir = resolve(root, 'dist'), captu
       client: { name: c.client.name, packageName: c.client.packageName, version: c.client.version },
       device: { manufacturer: c.device.manufacturer, model: c.device.model, displayName: c.device.displayName, os: c.device.os, osVersion: c.device.osVersion, oneUiVersion: c.device.oneUiVersion },
       image: { path: c.image.path, width: size.width, height: size.height } } };
+    if (c.extent) manifest.capture.extent = c.extent;
+    if (c.extent === 'full-message') { const s = c.scrollCapture; manifest.capture.scrollCapture = { engine: s.engine, steps: s.steps, startVerified: s.startVerified, endVerified: s.endVerified, originalFormat: s.originalFormat }; }
   }
   await rm(outputDir, { recursive: true, force: true });
   await cp(resolve(root, 'site'), outputDir, { recursive: true, dereference: false });

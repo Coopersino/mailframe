@@ -37,7 +37,7 @@ test('parallel capture of the phone is refused', async (t) => {
 
 test('a lock screen or a covering system window is not captured as Gmail', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'mailframe-focus-')); t.after(() => rm(root, { recursive: true, force: true }));
-  const adb = fakeAdb({ '-s PRIVATE_SERIAL shell dumpsys window windows': 'mCurrentFocus=Window{ a u0 com.android.systemui/.StatusBar }' });
+  const adb = fakeAdb({ '-s PRIVATE_SERIAL shell dumpsys window': 'mCurrentFocus=Window{ a u0 com.android.systemui/.StatusBar }' });
   await assert.rejects(captureSamsung({ adb, root }), /перекрыто или телефон заблокирован/);
   await assert.rejects(access(join(root, 'artifacts/latest.json')));
 });

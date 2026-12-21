@@ -10,7 +10,7 @@ export function inspectPng(bytes) {
     if (offset === 8) {
       if (type !== 'IHDR' || length !== 13) throw new Error('Нет заголовка PNG.');
       width = bytes.readUInt32BE(offset + 8); height = bytes.readUInt32BE(offset + 12);
-      if (!width || !height || width > 16384 || height > 16384) throw new Error('Недопустимое разрешение PNG.');
+      if (!width || !height || width > 16384 || height > 65535 || width * height > 64000000) throw new Error('Недопустимое разрешение PNG.');
     }
     if (type === 'IDAT' && length > 0) hasData = true;
     offset += length + 12;

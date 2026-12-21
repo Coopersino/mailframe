@@ -1,0 +1,2 @@
+# Only full-message native capture needs Pillow; the static site has no Python dependency.
+Pillow==12.3.0

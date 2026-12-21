@@ -71,7 +71,8 @@ export async function assertGmailForeground(adb, serial) {
   const activity = await adb(['-s', serial, 'shell', 'dumpsys', 'activity', 'activities']);
   const resumed = activity.split('\n').filter((line) => /(?:mResumedActivity|topResumedActivity)/.test(line));
   if (!resumed.some((line) => /\bcom\.google\.android\.gm\//.test(line))) throw new Error('Откройте нужное письмо в Gmail на разблокированном Samsung и повторите захват.');
-  const windows = await adb(['-s', serial, 'shell', 'dumpsys', 'window', 'windows']);
+  // Samsung One UI 6.1 exposes mCurrentFocus in the full dump, not the windows subcommand.
+  const windows = await adb(['-s', serial, 'shell', 'dumpsys', 'window']);
   const focus = windows.split('\n').find((line) => line.includes('mCurrentFocus='));
   if (!focus || !/\bcom\.google\.android\.gm\//.test(focus)) throw new Error('Окно Gmail перекрыто или телефон заблокирован. Разблокируйте Samsung и откройте письмо.');
 }

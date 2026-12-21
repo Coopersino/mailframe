@@ -19,7 +19,8 @@ export function fakeAdb(overrides = {}) {
     if (command.endsWith('ro.build.version.oneui')) return '60100';
     if (command.endsWith('dumpsys package com.google.android.gm')) return 'versionName=test-version';
     if (command.endsWith('dumpsys activity activities')) return 'topResumedActivity=ActivityRecord{ a u0 com.google.android.gm/.ConversationListActivity t1}';
-    if (command.endsWith('dumpsys window windows')) return 'mCurrentFocus=Window{ a u0 com.google.android.gm/.ConversationListActivity }';
+    if (command.endsWith('dumpsys window windows')) return 'Window list without focus fields on Samsung One UI 6.1';
+    if (command.endsWith('dumpsys window')) return 'mCurrentFocus=Window{ a u0 com.google.android.gm/.ConversationListActivity }';
     throw new Error('Unexpected ADB command: ' + command);
   };
 }

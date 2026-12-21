@@ -25,12 +25,15 @@
     },
     "image": {
       "type": "object", "required": ["path", "width", "height"],
-      "properties": { "path": { "type": "string", "pattern": "^captures/[a-zA-Z0-9_-]+\\.png$" }, "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 16384 } }
+      "properties": { "path": { "type": "string", "pattern": "^captures/[a-zA-Z0-9_-]+\\.png$" }, "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 65535 } }
     },
     "capture": {
       "type": "object", "required": ["id", "testId", "jobId", "source", "mode", "theme", "capturedAt", "client", "device", "image"],
+      "allOf": [{ "if": { "required": ["extent"], "properties": { "extent": { "const": "full-message" } } }, "then": { "required": ["scrollCapture"] } }],
       "properties": {
         "id": { "type": "string", "minLength": 1 }, "testId": { "type": "string", "minLength": 1 }, "jobId": { "type": "string", "minLength": 1 },
+        "extent": { "enum": ["viewport", "full-message"] },
+        "scrollCapture": { "type": "object", "required": ["engine", "steps", "startVerified", "endVerified", "originalFormat"], "properties": { "engine": { "const": "samsung-smart-capture" }, "steps": { "type": "integer", "minimum": 1, "maximum": 64 }, "startVerified": { "const": true }, "endVerified": { "const": true }, "originalFormat": { "enum": ["PNG", "JPEG"] } } },
         "source": { "const": "adb" }, "mode": { "const": "manual-open" }, "theme": { "enum": [null, "light", "dark"] }, "capturedAt": { "type": "string", "format": "date-time" },
         "client": { "$ref": "#/$defs/client" }, "device": { "$ref": "#/$defs/device" }, "image": { "$ref": "#/$defs/image" }
       }
