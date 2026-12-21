@@ -1,0 +1,2 @@
+# Optional iPhone USB metadata and developer screenshot adapter; isolated from Android.
+pymobiledevice3==11.80.0

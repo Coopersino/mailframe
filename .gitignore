@@ -10,7 +10,7 @@ __pycache__/
 # Local credentials, device settings and captured material
 .local/
 artifacts/
-data/
+/data/
 *.log
 
 # Operating system

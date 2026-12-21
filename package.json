@@ -3,15 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "capture": "node scripts/capture.mjs",
     "devices": "node scripts/devices.mjs",
-    "test": "node --test test/build.test.mjs test/capture.test.mjs test/full-capture.test.mjs",
+    "test": "node --test test/*.test.mjs",
     "test:images": "python3 -m unittest discover -s test -p '*_test.py'",
     "check": "node scripts/check-project.mjs && npm test",
-    "check:full": "npm run check && npm run test:images"
+    "check:full": "npm run check && npm run test:images",
+    "iphone": "node scripts/iphone.mjs",
+    "iphone:pair": "node scripts/iphone-pair.mjs"
   }
 }

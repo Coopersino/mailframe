@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const documents = [
   "README.md", "AGENTS.md", "HANDOFF.md", "TASKS.md",
-  "docs/ARCHITECTURE.md", "docs/DECISIONS.md", "docs/DEVICES.md", "docs/MVP.md", "docs/WORKLOG.md",
+  "docs/ARCHITECTURE.md", "docs/DECISIONS.md", "docs/DEVICES.md", "docs/MVP.md", "docs/IPHONE.md", "docs/WORKLOG.md",
 ];
 const allowedStatuses = ["TODO", "IN_PROGRESS", "BLOCKED", "DONE"];
 

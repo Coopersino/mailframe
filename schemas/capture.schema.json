@@ -2,40 +2,320 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Mailframe capture manifest v1",
   "type": "object",
-  "required": ["schemaVersion", "status", "capture"],
+  "required": [
+    "schemaVersion",
+    "status",
+    "capture"
+  ],
   "properties": {
-    "schemaVersion": { "const": 1 },
-    "status": { "enum": ["empty", "ready"] },
-    "capture": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/capture" }] }
+    "schemaVersion": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "empty",
+        "ready"
+      ]
+    },
+    "capture": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/capture"
+        }
+      ]
+    }
   },
   "allOf": [
-    { "if": { "properties": { "status": { "const": "empty" } } }, "then": { "properties": { "capture": { "type": "null" } } }, "else": { "properties": { "capture": { "$ref": "#/$defs/capture" } } } }
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "empty"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "capture": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "capture": {
+            "$ref": "#/$defs/capture"
+          }
+        }
+      }
+    }
   ],
   "$defs": {
     "client": {
-      "type": "object", "required": ["name", "packageName", "version"],
-      "properties": { "name": { "const": "Gmail" }, "packageName": { "const": "com.google.android.gm" }, "version": { "type": "string", "minLength": 1 } }
+      "type": "object",
+      "required": [
+        "name",
+        "packageName",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "const": "Gmail"
+        },
+        "packageName": {
+          "enum": [
+            "com.google.android.gm",
+            "com.google.Gmail"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     },
     "device": {
-      "type": "object", "required": ["manufacturer", "model", "displayName", "os", "osVersion", "oneUiVersion"],
+      "type": "object",
+      "required": [
+        "manufacturer",
+        "model",
+        "displayName",
+        "os",
+        "osVersion",
+        "oneUiVersion"
+      ],
       "properties": {
-        "manufacturer": { "type": "string", "minLength": 1 }, "model": { "type": "string", "minLength": 1 }, "displayName": { "type": "string", "minLength": 1 },
-        "os": { "const": "Android" }, "osVersion": { "type": "string", "minLength": 1 }, "oneUiVersion": { "type": ["string", "null"] }
+        "manufacturer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "os": {
+          "enum": [
+            "Android",
+            "iOS"
+          ]
+        },
+        "osVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oneUiVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "image": {
-      "type": "object", "required": ["path", "width", "height"],
-      "properties": { "path": { "type": "string", "pattern": "^captures/[a-zA-Z0-9_-]+\\.png$" }, "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 65535 } }
+      "type": "object",
+      "required": [
+        "path",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^captures/[a-zA-Z0-9_-]+\\.png$"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
     },
     "capture": {
-      "type": "object", "required": ["id", "testId", "jobId", "source", "mode", "theme", "capturedAt", "client", "device", "image"],
-      "allOf": [{ "if": { "required": ["extent"], "properties": { "extent": { "const": "full-message" } } }, "then": { "required": ["scrollCapture"] } }],
+      "type": "object",
+      "required": [
+        "id",
+        "testId",
+        "jobId",
+        "source",
+        "mode",
+        "theme",
+        "capturedAt",
+        "client",
+        "device",
+        "image"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "extent"
+            ],
+            "properties": {
+              "extent": {
+                "const": "full-message"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "scrollCapture"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "device": {
+                "properties": {
+                  "os": {
+                    "const": "iOS"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "extent",
+              "appVerification"
+            ],
+            "properties": {
+              "source": {
+                "const": "pymobiledevice3"
+              },
+              "extent": {
+                "const": "viewport"
+              },
+              "device": {
+                "properties": {
+                  "manufacturer": {
+                    "const": "Apple"
+                  },
+                  "oneUiVersion": {
+                    "type": "null"
+                  }
+                }
+              },
+              "client": {
+                "properties": {
+                  "packageName": {
+                    "const": "com.google.Gmail"
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "source": {
+                "const": "adb"
+              },
+              "client": {
+                "properties": {
+                  "packageName": {
+                    "const": "com.google.android.gm"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 }, "testId": { "type": "string", "minLength": 1 }, "jobId": { "type": "string", "minLength": 1 },
-        "extent": { "enum": ["viewport", "full-message"] },
-        "scrollCapture": { "type": "object", "required": ["engine", "steps", "startVerified", "endVerified", "originalFormat"], "properties": { "engine": { "const": "samsung-smart-capture" }, "steps": { "type": "integer", "minimum": 1, "maximum": 64 }, "startVerified": { "const": true }, "endVerified": { "const": true }, "originalFormat": { "enum": ["PNG", "JPEG"] } } },
-        "source": { "const": "adb" }, "mode": { "const": "manual-open" }, "theme": { "enum": [null, "light", "dark"] }, "capturedAt": { "type": "string", "format": "date-time" },
-        "client": { "$ref": "#/$defs/client" }, "device": { "$ref": "#/$defs/device" }, "image": { "$ref": "#/$defs/image" }
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "testId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jobId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "extent": {
+          "enum": [
+            "viewport",
+            "full-message"
+          ]
+        },
+        "scrollCapture": {
+          "type": "object",
+          "required": [
+            "engine",
+            "steps",
+            "startVerified",
+            "endVerified",
+            "originalFormat"
+          ],
+          "properties": {
+            "engine": {
+              "const": "samsung-smart-capture"
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "startVerified": {
+              "const": true
+            },
+            "endVerified": {
+              "const": true
+            },
+            "originalFormat": {
+              "enum": [
+                "PNG",
+                "JPEG"
+              ]
+            }
+          }
+        },
+        "source": {
+          "enum": [
+            "adb",
+            "pymobiledevice3"
+          ]
+        },
+        "mode": {
+          "const": "manual-open"
+        },
+        "theme": {
+          "enum": [
+            null,
+            "light",
+            "dark"
+          ]
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "client": {
+          "$ref": "#/$defs/client"
+        },
+        "device": {
+          "$ref": "#/$defs/device"
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "appVerification": {
+          "const": "owner-confirmed"
+        }
       }
     }
   }
