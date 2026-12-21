@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mailframe — реальный скриншот письма в Gmail на Samsung Galaxy A52.">
+  <meta name="referrer" content="no-referrer">
+  <title>Mailframe — Gmail на Samsung</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <!-- HERO: the actual device screenshot is the entire canvas, with its provenance beside it. -->
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Mailframe — главная"><span class="brand-mark" aria-hidden="true">m</span>mailframe<span class="edition">lab</span></a>
+    <span class="scope">Gmail <span aria-hidden="true">/</span> Android</span>
+  </header>
+  <main>
+    <div class="page-heading">
+      <div><p class="eyebrow">ПРОВЕРКА ОТОБРАЖЕНИЯ</p><h1>Письмо на настоящем телефоне.</h1><p class="lead">Gmail на Samsung Galaxy A52. Один снимок — без догадок.</p></div>
+      <button id="refresh" class="button primary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M19 12a7 7 0 0 0-12-5L4 10m16 4-3 3A7 7 0 0 1 5 12"/></svg>Обновить</button>
+    </div>
+    <p id="notice" class="notice" role="status" aria-live="polite">Загружаем последний результат…</p>
+    <div class="workspace">
+      <section class="viewer" aria-labelledby="viewer-title">
+        <div class="viewer-bar"><h2 id="viewer-title">Скриншот письма</h2><span id="result-status" class="badge">Ожидание</span></div>
+        <div class="canvas">
+          <div id="empty" class="empty-state">
+            <div class="empty-screen" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="12" width="34" height="24" rx="3"/><path d="m9 15 15 11 15-11"/></svg></div>
+            <h3>Первый снимок ещё впереди</h3>
+            <p>Откройте тестовое письмо в Gmail на Samsung.<br>После захвата его изображение появится здесь.</p>
+            <label class="button secondary file-label" for="local-file">Открыть PNG для просмотра</label>
+            <input id="local-file" class="visually-hidden" type="file" accept="image/png">
+            <span class="local-hint">Выбранный файл останется в вашем браузере</span>
+          </div>
+          <button id="image-button" class="image-button" type="button" aria-label="Увеличить скриншот письма" hidden><img id="capture-image" alt="Скриншот письма в приложении Gmail на Samsung" decoding="async"></button>
+        </div>
+        <div class="viewer-footer"><span id="image-size">Ожидаем PNG с телефона</span><div class="image-actions"><button id="zoom" type="button" class="text-button" disabled>Увеличить</button><a id="download" class="text-button" download hidden>Скачать PNG</a></div></div>
+      </section>
+      <aside class="details" aria-labelledby="details-title">
+        <div class="client-heading"><span class="gmail-mark" aria-hidden="true">M</span><div><h2 id="details-title">Gmail</h2><span id="client-version">Версия приложения пока неизвестна</span></div></div>
+        <dl>
+          <div><dt>Устройство</dt><dd id="device">Samsung Galaxy A52</dd></div>
+          <div><dt>Система</dt><dd id="os">Android 14</dd></div>
+          <div><dt>Оболочка</dt><dd id="one-ui">One UI 6.1</dd></div>
+          <div><dt>Разрешение снимка</dt><dd id="resolution">Ещё нет данных</dd></div>
+          <div><dt>Снимок сделан</dt><dd id="captured-at">Ещё не получен</dd></div>
+        </dl>
+        <p id="provenance" class="provenance">Параметры стенда указаны владельцем. Фактические данные появятся вместе со снимком.</p>
+        <div class="side-actions"><a id="capture-action" class="button secondary" hidden target="_blank" rel="noopener noreferrer">Получить новый снимок</a><a id="repository" class="repo-link" hidden target="_blank" rel="noopener noreferrer">Проект на GitHub</a></div>
+        <p id="capture-note" class="aside-note">Письмо открывается вручную. Объём захвата будет указан после получения результата.</p>
+      </aside>
+    </div>
+    <footer class="page-footer"><span>Mailframe · Samsung Gmail MVP</span><span>На странице виден последний опубликованный результат.</span></footer>
+  </main>
+  <dialog id="lightbox" aria-labelledby="lightbox-title"><div class="dialog-bar"><h2 id="lightbox-title">Снимок в исходном размере</h2><button id="close-dialog" class="button secondary" type="button">Закрыть</button></div><div class="full-image"><img id="full-image" alt="Скриншот письма в исходном разрешении"></div></dialog>
+</body>
+</html>
