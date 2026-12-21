@@ -3,6 +3,13 @@ name: Publish viewer
 on:
   push:
     branches: [main, master]
+    paths:
+      - 'site/**'
+      - 'scripts/**'
+      - 'schemas/**'
+      - 'test/**'
+      - 'package*.json'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
