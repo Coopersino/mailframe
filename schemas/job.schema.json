@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mailframe future worker job v1",
+  "description": "Contract for later queue integration. The static Pages MVP uses workflow runs and does not implement a job API.",
+  "type": "object",
+  "required": ["schemaVersion", "testId", "jobId", "environmentId", "mode", "status", "createdAt"],
+  "properties": {
+    "schemaVersion": { "const": 1 }, "testId": { "type": "string", "minLength": 1 }, "jobId": { "type": "string", "minLength": 1 },
+    "environmentId": { "const": "samsung-gmail" }, "mode": { "const": "manual-open" },
+    "status": { "enum": ["pending", "running", "succeeded", "failed"] }, "createdAt": { "type": "string", "format": "date-time" },
+    "result": { "$ref": "capture.schema.json" },
+    "error": { "type": "object", "required": ["code", "message"], "properties": { "code": { "enum": ["device_offline", "device_unauthorized", "wrong_app", "capture_failed", "timeout"] }, "message": { "type": "string", "minLength": 1 } } }
+  },
+  "allOf": [
+    { "if": { "properties": { "status": { "const": "succeeded" } } }, "then": { "required": ["result"], "properties": { "result": { "properties": { "status": { "const": "ready" } } } } } },
+    { "if": { "properties": { "status": { "const": "failed" } } }, "then": { "required": ["error"] } }
+  ]
+}

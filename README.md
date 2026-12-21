@@ -1,0 +1,61 @@
+# Mailframe
+
+Самый простой просмотр настоящего скриншота письма из Gmail на Samsung Galaxy A52. Интерфейс предназначен для GitHub Pages; домашний Mac получает изображение с телефона через ADB.
+
+Репозиторий: https://github.com/Coopersino/mailframe
+
+Адрес Pages после успешного развёртывания: https://coopersino.github.io/mailframe/
+
+## Текущий MVP
+
+- Один клиент: Gmail на Samsung Galaxy A52, Android 14 / One UI 6.1 по данным владельца. После подключения показываются фактические параметры.
+- Письмо на телефоне открывается вручную. Интерфейс показывает снимок, устройство, систему, версию Gmail и время.
+- Обновление опубликованного результата, увеличение и скачивание PNG.
+- Открытие собственного PNG только в текущем браузере без загрузки на сервер.
+- Статическая сборка для Pages и ручной workflow захвата на домашнем Mac.
+
+Снимки и личные идентификаторы не добавляются в историю Git. GitHub Pages показывает опубликованные файлы посетителям сайта: для публикации используйте только тестовые письма без личных данных. Отдельного входа владельца и API в текущей версии нет.
+
+## Запуск
+
+Нужен Node.js 22 или новее. Сторонних npm-зависимостей нет.
+
+    npm run dev
+
+Открыть http://127.0.0.1:4173/mailframe/.
+
+    npm run check
+    npm run build
+    npm run devices
+    npm run capture
+
+После успешного захвата:
+
+    npm run build -- --capture artifacts/latest.json
+    npm run dev -- --dir dist
+
+Для второго dev-сервера выберите другой порт: --port 4174. Полная инструкция по ADB, Wi-Fi и GitHub runner: [docs/MVP.md](docs/MVP.md).
+
+## Продолжить разработку
+
+1. Прочитать [AGENTS.md](AGENTS.md), [HANDOFF.md](HANDOFF.md) и [TASKS.md](TASKS.md).
+2. Приоритет — T61–T66 и фактическое подключение Samsung; остальные клиенты остаются в плане развития.
+3. После проверенного выполнения обновить статус и подтверждение в TASKS.md, [журнал](docs/WORKLOG.md) и HANDOFF.md.
+
+Для другого ИИ достаточно открыть всю папку проекта и написать: «Прочитай README.md, AGENTS.md и HANDOFF.md, продолжи по TASKS.md». История чата, LifeOS, Codex и облачная страница плана не требуются.
+
+## Файлы
+
+- [site/index.html](site/index.html), [site/style.css](site/style.css), [site/app.mjs](site/app.mjs) — статический интерфейс.
+- [scripts/capture.mjs](scripts/capture.mjs) — локальный захват Gmail; [scripts/build.mjs](scripts/build.mjs) — сборка.
+- [schemas/capture.schema.json](schemas/capture.schema.json), [schemas/job.schema.json](schemas/job.schema.json) — форматы данных; очередь ещё не реализована.
+- [docs/MVP.md](docs/MVP.md) — настройка и публикация.
+- [docs/DEVICES.md](docs/DEVICES.md) — телефоны и состояние их проверки.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](docs/DECISIONS.md) — архитектура и принятые решения.
+- [TASKS.md](TASKS.md) — единственный источник текущих статусов; [HANDOFF.md](HANDOFF.md) — передача контекста.
+
+## Локальные данные
+
+.tools/ содержит локальную копию Platform Tools, .local/ — настройки и блокировку захвата, artifacts/ — снимки и метаданные, dist/ — результат сборки. Эти каталоги исключены из Git. При переносе на другой компьютер ADB, доверие устройства и домашний runner настраиваются заново.
+
+Полный план включает Gmail, Mail.ru, Яндекс Почту и Рамблер на Android, iOS и в десктопных веб-версиях. В наличии также iPhone 12 с iOS 27.2.1 по данным владельца; он не требуется для текущего MVP. Облачная страница плана является справочной копией; фактический прогресс хранится здесь.

@@ -1,0 +1,15 @@
+{
+  "name": "mailframe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "capture": "node scripts/capture.mjs",
+    "devices": "node scripts/devices.mjs",
+    "test": "node --test test/build.test.mjs test/capture.test.mjs",
+    "check": "node scripts/check-project.mjs && npm test"
+  }
+}

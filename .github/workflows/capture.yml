@@ -1,0 +1,45 @@
+name: Capture Samsung Gmail
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_public_test_email:
+        description: 'Gmail shows a test email; I agree to publish the full phone screenshot on GitHub Pages'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mailframe-pages
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: ${{ inputs.confirm_public_test_email }}
+    runs-on: [self-hosted, macOS, mailframe]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Capture currently opened test email
+        run: npm run capture
+      - name: Build static viewer with screenshot
+        run: npm run build -- --capture artifacts/latest.json
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: capture
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy captured test email
+        id: deployment
+        uses: actions/deploy-pages@v4

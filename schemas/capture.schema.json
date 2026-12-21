@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mailframe capture manifest v1",
+  "type": "object",
+  "required": ["schemaVersion", "status", "capture"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "status": { "enum": ["empty", "ready"] },
+    "capture": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/capture" }] }
+  },
+  "allOf": [
+    { "if": { "properties": { "status": { "const": "empty" } } }, "then": { "properties": { "capture": { "type": "null" } } }, "else": { "properties": { "capture": { "$ref": "#/$defs/capture" } } } }
+  ],
+  "$defs": {
+    "client": {
+      "type": "object", "required": ["name", "packageName", "version"],
+      "properties": { "name": { "const": "Gmail" }, "packageName": { "const": "com.google.android.gm" }, "version": { "type": "string", "minLength": 1 } }
+    },
+    "device": {
+      "type": "object", "required": ["manufacturer", "model", "displayName", "os", "osVersion", "oneUiVersion"],
+      "properties": {
+        "manufacturer": { "type": "string", "minLength": 1 }, "model": { "type": "string", "minLength": 1 }, "displayName": { "type": "string", "minLength": 1 },
+        "os": { "const": "Android" }, "osVersion": { "type": "string", "minLength": 1 }, "oneUiVersion": { "type": ["string", "null"] }
+      }
+    },
+    "image": {
+      "type": "object", "required": ["path", "width", "height"],
+      "properties": { "path": { "type": "string", "pattern": "^captures/[a-zA-Z0-9_-]+\\.png$" }, "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 16384 } }
+    },
+    "capture": {
+      "type": "object", "required": ["id", "testId", "jobId", "source", "mode", "theme", "capturedAt", "client", "device", "image"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 }, "testId": { "type": "string", "minLength": 1 }, "jobId": { "type": "string", "minLength": 1 },
+        "source": { "const": "adb" }, "mode": { "const": "manual-open" }, "theme": { "enum": [null, "light", "dark"] }, "capturedAt": { "type": "string", "format": "date-time" },
+        "client": { "$ref": "#/$defs/client" }, "device": { "$ref": "#/$defs/device" }, "image": { "$ref": "#/$defs/image" }
+      }
+    }
+  }
+}
