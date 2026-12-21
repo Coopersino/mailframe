@@ -1,5 +1,5 @@
-import { validateManifest } from './lib/manifest.mjs';
-import { ENVIRONMENTS } from './lib/environments.mjs';
+import { validateManifest } from './lib/manifest.mjs?v=ab2395d88d8d';
+import { ENVIRONMENTS } from './lib/environments.mjs?v=ab2395d88d8d';
 
 const $ = (id) => document.getElementById(id);
 const formatTime = (value) => new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(value));
