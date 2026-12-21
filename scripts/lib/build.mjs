@@ -3,6 +3,7 @@ import { resolve, dirname } from 'node:path';
 import { validateManifest } from '../../site/lib/manifest.mjs';
 import { inspectPng } from './png.mjs';
 import { environmentFor } from '../../site/lib/environments.mjs';
+import { createHash } from 'node:crypto';
 
 export async function buildSite({ root, outputDir = resolve(root, 'dist'), capturePath, capturePaths = [], repository }) {
   if ([root, resolve(root, 'site'), resolve(root, 'scripts'), resolve(root, '.git')].includes(resolve(outputDir))) throw new Error('Небезопасный каталог сборки.');
@@ -29,6 +30,15 @@ export async function buildSite({ root, outputDir = resolve(root, 'dist'), captu
   }
   await rm(outputDir, { recursive: true, force: true });
   await cp(resolve(root, 'site'), outputDir, { recursive: true, dereference: false });
+  // Pages/CDN may cache each URL independently; release-tag the entry and its module graph.
+  const assets = ['app.mjs', 'style.css', 'lib/manifest.mjs', 'lib/environments.mjs'];
+  const contents = await Promise.all(assets.map((path) => readFile(resolve(outputDir, path), 'utf8')));
+  const version = createHash('sha256').update(contents.join('\0')).digest('hex').slice(0, 12);
+  const htmlPath = resolve(outputDir, 'index.html');
+  const html = await readFile(htmlPath, 'utf8');
+  await writeFile(htmlPath, html.replace('./app.mjs"', './app.mjs?v=' + version + '"').replace('./style.css"', './style.css?v=' + version + '"'));
+  const appPath = resolve(outputDir, 'app.mjs');
+  await writeFile(appPath, contents[0].replace(/from '(\.\/lib\/[^']+\.mjs)'/g, "from '$1?v=" + version + "'"));
   for (const { manifest, png, environment } of results) {
     await mkdir(resolve(outputDir, 'captures'), { recursive: true });
     await writeFile(resolve(outputDir, manifest.capture.image.path), png);
